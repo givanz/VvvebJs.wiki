@@ -1,6 +1,6 @@
 <br/>
 <br/>
-<p align="center"><img src="https://www.vvveb.com/img/logo3.png" alt="VvvebJs" align="center"/></p>
+<p align="center"><img src="https://www.vvveb.com/img/logobig.png" alt="VvvebJs" align="center"/></p>
 <br/>
 <br/>
 
