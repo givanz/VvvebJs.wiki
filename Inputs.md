@@ -1,20 +1,36 @@
 # Inputs
 
+## Overview
+
 Inputs objects are used to edit component properties
 
 For example TextInput extends Input object and is defined as 
 
+
 ```js
-var TextInput = $.extend({}, Input, {
+let TextInput = { ...Input, ...{
+	//what events should be listened for changes and on what inputs
+    events: [
+	    //event, listener, child element
+        ["focusout", "onChange", "input"],
+	 ],
 
-    events: {
-        "keyup": ['onChange', 'input'],
-	 },
-
-	setValue: function(value) {
-		$('input', this.element).val(value);
+	//the event listener
+	onChange: function(event, node, input) {
+		if (event && event.target) {
+			//triger the propertyChange event for the editor to update the element
+			
+			const e = new CustomEvent('propertyChange', { detail: {value : input.value ?? this.value, input: this, origEvent:event} });
+			event.currentTarget.dispatchEvent(e);
+		}
 	},
-	
+
+	//the editor will call this method to set the initial value loadad from the element
+	setValue: function(value) {
+		this.element[0].querySelector('input').value = value;
+	},
+
+	//this method creates the input elements,  the render method uses the template inside editor.html, for this input is `<script id="vvveb-input-textinput"><input type="text"></script>`
 	init: function(data) {
 		return this.render("textinput", data);
 	},
@@ -23,7 +39,7 @@ var TextInput = $.extend({}, Input, {
 ```
 
 
-Inputs also require a template that is defined as a <script> tag in the editor html (inside editor.html) with the id `vvveb-input-inputname` for example for text input is `vvveb-input-textinput` and is defined as
+Inputs also require a template that is defined as a `<script>` tag in the editor html (inside editor.html) with the id `vvveb-input-inputname` for example for text input is `vvveb-input-textinput` and is defined as
 
 ```js
 <script id="vvveb-input-textinput" type="text/html">
@@ -47,64 +63,76 @@ Inputs also require a template that is defined as a <script> tag in the editor h
 
 
 
-# Definition
+## Definition
 
 Usually Input objects define the following keys
 
-* *events* - This provides a collection of definitions for functions to be called on certain events, the format is *event_name :['InputObject_function_to_be_called', 'css_selector_for_element_in_template']*
+* *events* - This provides a collection of definitions for functions to be called on certain events, the format is *["event_name","input_object_method_to_be_called", "css_selector_for_element_in_template"]*
 For example text input monitors keyup event for input element in the template, while select input monitors onchange event for select element in template, by default they both call onChange function on parent Input object.
 
 ```js
-var TextInput = $.extend({}, Input, {
+let TextInput = { ...Input, ...{
 
     events: {
-        "keyup": ['onChange', 'input'],
+	    //event, listener, child element
+		["keyup", "onChange", "input"],
 	 },
 ...
 
 
-var SelectInput = $.extend({}, Input, {
-	
+let SelectInput = { ...Input, ...{
 
     events: {
-        "change": ['onChange', 'select'],
+	    //event, listener, child element
+		["change", "onChange", "select"],
 	 },
 ...
 ```	
+
 Sometimes you need to read another attribute than value from the input such as checked for checkbox in this case you need to override onChange method to use *checked* attribute.
 
 ```js
-var CheckboxInput = $.extend({}, Input, {
+let CheckboxInput = { ...Input, ...{
 
+	//override onChange
 	onChange: function(event, node) {
 		
-		if (event.data && event.data.element)
-		{
-			event.data.element.trigger('propertyChange', [this.checked, this]);
+		if (event.data && event.data.element){
+			const e = new CustomEvent('propertyChange', { detail: {value : this.checked, input: this, origEvent:event} });
+			event.currentTarget.dispatchEvent(e);
 		}
 	},
+	
+	//or define a new method for the listener and call onChange from it
+	events: [
+        ["change", "onToggleChange", "input"],
+	 ],
+
+	onToggleChange: function(event, node, input) {
+		input.value = this.checked ? this.getAttribute("data-value-on") : this.getAttribute("data-value-off");
+		return input.onChange.call(this, event, node, input);
+	},
+
 ```
 
 * *setValue* - This method is called automatically by Vvveb.Builder when setting the value for the input.
 * *init* - This method is called when the input is initialized, the return value is used as html to render the input, by default the parent Input.render() is called with the template name and additional data as parameters.  
 
 
-# Parent Input
+## Parent Input
 
 All input object extends Input object that handles template loading and processing and also provides a default onChange function that automatically processes events using value attribute.
 
 ```js
-var Input = {
+let Input = {
 	
 	init: function(name) {
 	},
 
-
-	onChange: function(event, node) {
-		
-		if (event.data && event.data.element)
-		{
-			event.data.element.trigger('propertyChange', [this.value, this]);
+	onChange: function(event, node, input) {
+		if (event && event.target) {
+			const e = new CustomEvent('propertyChange', { detail: {value : input.value ?? this.value, input: this, origEvent:event} });
+			event.currentTarget.dispatchEvent(e);
 		}
 	},
 
@@ -112,22 +140,19 @@ var Input = {
 		return tmpl("vvveb-input-" + name, data);
 	},
 
-	render: function(name, data) {
-		this.element = $(this.renderTemplate(name, data));
+	setValue: function(value) {
+		if (this.element[0] && value) {
+			let input = this.element[0].querySelector('input');
 		
-		//bind events
-		if (this.events)
-		for (var event in this.events)
-		{
-			fun = this[ this.events[event][0] ];
-			el = this.events[event][1];
-		
-			this.element.on(event, el, {element: this.element}, fun);
+			if (input) { 
+				input.value = value;
+			}
 		}
-		
-		return this.element;
+	},
+	
+	render: function(name, data) {
 	}
 };
 ```
 
-You can check editor.html for input templates and inputs.js for inputs code.
+You can check [editor.html](https://github.com/givanz/VvvebJs/blob/master/editor.html) for input templates and [inputs.js](https://github.com/givanz/VvvebJs/blob/master/libs/builder/inputs.js) for inputs code.

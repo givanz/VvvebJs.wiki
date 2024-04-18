@@ -1,6 +1,8 @@
-# Overview
+## Overview
 
-The editor is build using Bootstrap 4 and jQuery.
+VvvebJs is a full featured powerful page builder written in Vanilla js with no dependencies and Bootstrap 5 css framework.
+
+## Quick start
 
 The editor html is located in editor.html and to load the demo editor the following scripts are included.
 
@@ -55,21 +57,42 @@ The first parameter is the url to load for editing, this must be on the same sub
 The second parameter is a function to call when the page is finished loading, by default the editor Gui.init() is called.
 
 ```javascript
-$(document).ready(function() 
-{
-	Vvveb.Builder.init('demo/index.html', function() {
-		//load code after page is loaded here
-		Vvveb.Gui.init();
-	});
+let defaultPages = {
+ "narrow-jumbotron":{name:"narrow-jumbotron", title:"Jumbotron",  url: "demo/narrow-jumbotron/index.html", file: "demo/narrow-jumbotron/index.html"},
+ "album":{name:"album", title:"Album",  url: "demo/album/index.html", file: "demo/album/index.html", folder:"content"},
+ "blog":{name:"blog", title:"Blog",  url: "demo/blog/index.html", file: "demo/blog/index.html", folder:"content"},
+ "carousel":{name:"carousel", title:"Carousel",  url: "demo/carousel/index.html",  file: "demo/carousel/index.html", folder:"content"},
+ "offcanvas":{name:"offcanvas", title:"Offcanvas",  url: "demo/offcanvas/index.html", file: "demo/offcanvas/index.html", folder:"content"},
+ "pricing":{name:"pricing", title:"Pricing",  url: "demo/pricing/index.html", file: "demo/pricing/index.html", folder:"ecommerce"},
+ "product":{name:"product", title:"Product",  url: "demo/product/index.html", file: "demo/product/index.html", folder:"ecommerce"}  
+};	
+
+Vvveb.Gui.init();
+let pages = defaultPages;
+
+let firstPage = Object.keys(pages)[0];
+Vvveb.Builder.init(pages[firstPage]["url"], function() {
+	//load code after page is loaded here
 });
+
+Vvveb.Gui.init();
+Vvveb.FileManager.init();
+Vvveb.SectionList.init();
+Vvveb.TreeList.init();
+Vvveb.Breadcrumb.init();
+
+Vvveb.FileManager.addPages(pages);
+Vvveb.FileManager.loadPage(pages[firstPage]["name"]);
+Vvveb.Gui.toggleRightColumn(false);
+Vvveb.Breadcrumb.init();
 </script>
 ```
 
-# Structure
+## Structure
 
 [[img/structure.png]]
 
-`Component Group` is a collection of [Components], for example Bootstrap 4 group is composed of Components such as `Button` and `Grid`, this object is used only for grouping components in the editor left panel.
+`Component Group` is a collection of [Components], for example Bootstrap 5 group is composed of Components such as `Button` and `Grid`, this object is used only for grouping components in the editor left panel.
 
 For example Widgets component group has only two components video and maps and is defined as
 
@@ -77,19 +100,21 @@ For example Widgets component group has only two components video and maps and i
 Vvveb.ComponentsGroup['Widgets'] = ["widgets/googlemaps", "widgets/video"];
 ```
 
-A [Component] is an object that provides html that can be dropped on the canvas and also properties that can be edited when the component is selected, for example Video Component.
+A [Component] is an object that provides html that can be dropped on the canvas and also properties that can be edited when the component is selected.
 
 The html link [Component] that has Url and Target properties is defined as 
 
 ```javascript
 Vvveb.Components.extend("_base", "html/link", {
-    nodes: ["a"],
-    name: "Link",
-    properties: [{
+    nodes: ["a"],//for what nodes the component is loaded when clicking on page
+    name: "Link",//name displayed in the components list
+    html: '<a href="#" rel="noopener">Link Text</a>',//the html code used to create the element when the component is dropped on the page
+    image: "icons/link.svg",//image displayed in the components list
+    properties: [{//inputs displayed when the component is selected on the page
         name: "Url",
         key: "href",
-        htmlAttr: "href",
-        inputtype: LinkInput
+        htmlAttr: "href",//what html attribute the input should change/display
+        inputtype: LinkInput//what input type is used to edit this property
     }, {
         name: "Target",
         key: "target",
@@ -104,16 +129,29 @@ An [Input] object is used in [Component] properties collection for editing the p
 For example TextInput extends Input object and is defined as 
 
 ```js
-var TextInput = $.extend({}, Input, {
+let TextInput = { ...Input, ...{
+	//what events should be listened for changes and on what inputs
+    events: [
+	    //event, listener, child element
+        ["focusout", "onChange", "input"],
+	 ],
 
-    events: {
-        "keyup": ['onChange', 'input'],
-	 },
-
-	setValue: function(value) {
-		$('input', this.element).val(value);
+	//the event listener
+	onChange: function(event, node, input) {
+		if (event && event.target) {
+			//triger the propertyChange event for the editor to update the element
+			
+			const e = new CustomEvent('propertyChange', { detail: {value : input.value ?? this.value, input: this, origEvent:event} });
+			event.currentTarget.dispatchEvent(e);
+		}
 	},
-	
+
+	//the editor will call this method to set the initial value loadad from the element
+	setValue: function(value) {
+		this.element[0].querySelector('input').value = value;
+	},
+
+	//this method creates the input elements,  the render method uses the template inside editor.html, for this input is `<script id="vvveb-input-textinput"><input type="text"></script>`
 	init: function(data) {
 		return this.render("textinput", data);
 	},
@@ -121,7 +159,7 @@ var TextInput = $.extend({}, Input, {
 );
 ```
 
-Inputs also require a template that is defined as a <script> tag in the editor html (inside editor.html) with the id `vvveb-input-inputname` for example for text input is `vvveb-input-textinput` and is defined as
+Inputs also require a template that is defined as a `<script>` tag in the editor html (inside editor.html) with the id `vvveb-input-inputname` for example for text input is `vvveb-input-textinput` and is defined as
 
 ```js
 <script id="vvveb-input-textinput" type="text/html">

@@ -1,6 +1,8 @@
 # Components
 
-Component object is used to define the html blocks that can be added and edited on the page.
+## Overview
+
+Component object is used to define the html elements that can be added and edited on the page.
 
 To add a component you need to use `Vvveb.Components.add` method or extend an existing component, like a base component with `Vvveb.Components.extend`
 
@@ -60,7 +62,7 @@ In this way any component that extends *_base* component inherits two properties
 
 *Note*: _base component is loaded for any html node that has no specific component assigned, for example when clicking on a regular *span* node.
 
-# Component definition
+## Component definition
 
 Component object can have the following keys
 
@@ -78,6 +80,7 @@ Component object can have the following keys
 Usually each input has it's own onChange event but because the component onChange event is triggered for all inputs can be usefull when using a common function to process all input changes.
 This event is usefull when changing complex features, for example the map component uses it to compose a new google maps url by adding all component properties such as latitude, longitude and zoom etc.
 * **properties** - A collection of inputs and corespponding configuration for each, to allow the Component to be edited.
+* **resizable** - If the elment is resizable, used for image component to allow resizing.
 
 A complete Component definition with all possible keys
 
@@ -93,6 +96,7 @@ Vvveb.Components.extend("_base", "html/image", {
 	init: function (node) {},
 	beforeInit: function (node) {},
 	onChange: function (node, property, value) {},
+	resizable:true,//show select box resize handlers
 	properties: [{
 		name: "Id",
 		key: "id",
@@ -101,7 +105,7 @@ Vvveb.Components.extend("_base", "html/image", {
     }
 });   
 ```
-# Component properties
+## Component properties
 
 Component properties are used to define the inputs that are used to edit the component. 
 
@@ -156,6 +160,7 @@ properties: [
 	inputtype: TextInput
 }]
 ```    
+* **validValues** - When htmlAttr is set to "class" all classes in validValues array will be removed befor applying the new class in data.options.
 * **onChange** - *function(node, value)* This event is triggered when the input is changed (this can depend on Input definition, check inputs.js) you can use this when htmlAttr or style is not enough.
 * **init** - *function(node)* This function is called when the input is initialized, this can be used for example to load the input with a different value than default.
 For example when editing width css property and using a NumberInput you need to use init to remove the px from "100px" to set the value for NumberInput correctly.
@@ -172,9 +177,8 @@ For example when editing width css property and using a NumberInput you need to 
 		max: "1024",
 		step: "10"
 	},
-	init: function (node)//use init because number input does not ignore "px"
-	{
-		return parseInt($(node).css("width"));//remove px
+	init: function (node) {//use init because number input does not ignore "px"
+		return parseInt(node.style.width);//remove px
 	}
 }
 ```	
@@ -232,7 +236,7 @@ For example bootstrap progress bar component has two divs, one for background an
 * **parent** - Same as child but used to edit parent elements, when only parent is set with no selector then the parentNode is used, if a css selector is used then the selector is used to find parent node (this uses jQuery.parents())
 
 
-# Component group
+## Component group
 
 For a component to be visible in the left panel and to be used for drag and drop it needs to be added to a component group, you can do this by including it in the `Vvveb.ComponentsGroup` array using the group name as a key.
 
